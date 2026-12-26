@@ -1,0 +1,32 @@
+{
+ "id": "/adults-app/",
+ "name": "Blue House Adults",
+ "short_name": "BH Adults",
+ "description": "Learn English online with Blue House Centre.",
+ "start_url": "/adults-app/",
+ "scope": "/adults-app/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#dcedff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-m512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
