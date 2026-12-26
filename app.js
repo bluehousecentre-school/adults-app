@@ -25,7 +25,10 @@ one:['Choose at least one day.','Choisissez au moins un jour.','اختر يوم�
 den:['Notifications are blocked for Blue House. Allow them in your phone settings, then try again.','Les notifications sont bloquées pour Blue House. Autorisez-les dans les réglages du téléphone, puis réessayez.','الإشعارات محظورة لبلو هاوس. اسمح بها في إعدادات الهاتف ثم أعد المحاولة.'],bad:['Not saved. Check your internet and try again.','Non enregistré. Vérifiez votre connexion et réessayez.','لم يتم الحفظ. تحقق من الاتصال وحاول مجددا.'],ok:['✅ Done! This is how we will call you to class.','✅ C’est fait ! Voilà comment on vous appellera au cours.','✅ تم! هكذا سنناديك إلى الحصة.'],w:['One moment…','Un instant…','لحظة…']};
   function klass(){try{var c=JSON.parse(localStorage.getItem('bhClass'));return c&&c.on?c:null}catch(e){return null}}
   var ck='',pick=null;
-  function tellApp(){say({source:'BH_ACADEMY_APP',action:'CLASS_OK',klass:klass()})}
+  function tellApp(){say({source:'BH_ACADEMY_APP',action:'CLASS_OK',klass:klass(),bell:bell()})}
+  function bell(){return ios&&!alone?'install':!can?'no':Notification.permission==='denied'?'denied':Notification.permission==='granted'&&mem('bhPhone')?'on':'off'}
+  function tellBell(t){say({source:'BH_ACADEMY_APP',action:'BELL_OK',bell:bell(),test:t||''})}
+  function test(){tellBell('wait');navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription()}).then(function(s){if(!s)throw Error('OFF');return post({test:1,endpoint:s.endpoint}).then(function(x){if(x.error==='UNKNOWN')return turnOn({news:1}).then(function(){return post({test:1,endpoint:s.endpoint})});return x})}).then(function(x){tellBell(x&&x.ok?'sent':'bad')}).catch(function(e){if(e.message==='OFF')mem('bhPhone','');tellBell('bad')})}
   function bytes(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
   function post(d){return fetch(API+'classSave',{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()})}
   function worker(){return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready})}
@@ -48,7 +51,7 @@ den:['Notifications are blocked for Blue House. Allow them in your phone setting
     return Notification.requestPermission().then(function(p){if(p!=='granted')throw Error('DENIED');return Promise.all([worker(),ck||fetch(API+'classKey').then(function(r){return r.json()}).then(function(r){return r.key})])})
       .then(function(a){return a[0].pushManager.getSubscription().then(function(s){return s||a[0].pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(a[1])})})})
       .then(function(s){var d={endpoint:s.endpoint,lang:lang,token:kept().token||''};for(var k in choice)d[k]=choice[k];return post(d)})
-      .then(function(x){if(x&&x.ok){mem('bhPhone',x.id||'');mem('bhTold',(kept().token||'')+lang)}return x})}
+      .then(function(x){if(x&&x.ok){mem('bhPhone',x.id||'');mem('bhTold',(kept().token||'')+lang);tellBell()}return x})}
   /* the student signed in, signed out or changed the language: the server is told, in silence */
   function tell(){if(!can||Notification.permission!=='granted'||!mem('bhPhone')||mem('bhTold')===(kept().token||'')+lang)return;turnOn({news:1}).catch(function(){})}
 
@@ -59,7 +62,7 @@ den:['Notifications are blocked for Blue House. Allow them in your phone setting
   function nsheet(msg,after){var k=lang==='fr'?1:lang==='ar'?2:0;sheet();var o=document.getElementById('bhInst'),bx=o.querySelector('.bx');o.dataset.k='news';bx.dir=k===2?'rtl':'ltr';
     bx.innerHTML='<button class="cx" aria-label="✕">✕</button><div class="hd"><img src="icon-192.png" alt=""><div><h1>'+Q.h[k]+'</h1><p>'+Q.p[k]+'</p></div></div>'+(msg?'<p class="tip">'+msg+'</p>':'<div style="font-size:18px;line-height:2.1;margin:0 4px 12px">'+Q.l[k].join('<br>')+'</div>')+'<button class="go">🔔 '+Q.go[k]+'</button><button class="no">'+K.no[k]+'</button>';
     bx.onclick=function(ev){var b=ev.target.closest('button');if(!b||b.className!=='go'||o.dataset.k!=='news')return;ev.stopPropagation();b.disabled=true;b.textContent=K.w[k];
-      turnOn({news:1}).then(function(x){if(!x||!x.ok)throw Error();navigator.serviceWorker.ready.then(function(r){return r.showNotification('🔔 Blue House Adults',{body:Q.hi[k],icon:'icon-192.png',badge:'badge.png',tag:'bh-hello',dir:k===2?'rtl':'ltr'})}).catch(function(){});bx.innerHTML='<p class="tip" style="margin-top:8px">'+Q.ok[k]+'</p><button class="no">OK</button>';if(after)after(x.id);else setTimeout(function(){if(o.dataset.k==='news')o.remove()},1800)}).catch(function(e){nsheet(e.message==='DENIED'?K.den[k]:K.bad[k],after)})}}
+      turnOn({news:1}).then(function(x){if(!x||!x.ok)throw Error();navigator.serviceWorker.ready.then(function(r){return r.showNotification('🔔 Blue House Adults',{body:Q.hi[k],icon:'icon-192.png',badge:'badge.png',tag:'bh-hello',dir:k===2?'rtl':'ltr'})}).catch(function(){});bx.innerHTML='<p class="tip" style="margin-top:8px">'+Q.ok[k]+'</p><button class="no">OK</button>';if(after)after(x.id);else setTimeout(function(){if(o.dataset.k==='news')o.remove()},1800)}).catch(function(e){tellBell();nsheet(e.message==='DENIED'?K.den[k]:K.bad[k],after)})}}
   function offer(){ /* only in the installed app, and never twice in the same week */
     if(!alone||!can||Notification.permission!=='default'||document.getElementById('bhInst'))return;
     if(Number(mem('bhAsked'))>Date.now()-6048e5)return;mem('bhAsked',String(Date.now()));nsheet()}
@@ -73,12 +76,14 @@ den:['Notifications are blocked for Blue House. Allow them in your phone setting
   addEventListener('appinstalled',function(){done=true;sheet()});
   addEventListener('message',function(e){if(e.source!==frame.contentWindow||e.origin!==SITE||!e.data||e.data.source!=='BH_HOME')return;var d=e.data.d||{};
     if(/^(en|fr|ar)$/.test(d.lang||''))lang=d.lang;
-    if(d.action==='APP'){say({source:'BH_ACADEMY_APP',action:'APP_OK',alone:alone,keep:kept(),klass:klass(),push:true});setTimeout(offer,4000)}
+    if(d.action==='APP'){say({source:'BH_ACADEMY_APP',action:'APP_OK',alone:alone,keep:kept(),klass:klass(),push:true,bell:bell()});setTimeout(offer,4000)}
     if(d.action==='CLASS'){pick=null;csheet()}
     if(d.action==='INSTALL')sheet();
+    if(d.action==='BELL'){var b=bell();if(d.test&&b==='on')test();else if(b==='install')sheet();else if(b==='off')nsheet();else tellBell()}
     if(d.action==='PHONE'){var id=mem('bhPhone'),k=lang==='fr'?1:lang==='ar'?2:0;if(can&&id&&Notification.permission==='granted')say({source:'BH_ACADEMY_APP',action:'PHONE_OK',id:id});else if(!can||(ios&&!alone)){sheet()}else nsheet('',function(i){say({source:'BH_ACADEMY_APP',action:'PHONE_OK',id:i})})}
     if(d.action==='KEEP'&&d.keep&&typeof d.keep==='object'){var was=kept();mem('bhAcademyKeep',JSON.stringify({token:String(d.keep.token||'').slice(0,300),lang:String(d.keep.lang||'').slice(0,2),look:String(d.keep.look||'').slice(0,12),reg:d.keep.reg||was.reg?1:0}));if(/^(en|fr|ar)$/.test(d.keep.lang||''))lang=d.keep.lang;tell();if(!was.token&&d.keep.token)setTimeout(offer,2500)}});
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.bhNote)note(e.data.bhNote)})}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)try{tellBell()}catch(e){}});
   frame.src=SITE+'/adutls-academy';
   if(url.get('note')){note(url.get('note'));history.replaceState(null,'','./')}
   else if(!alone&&(url.has('install')||!mem('bhSeen'))){mem('bhSeen','1');if(/^(en|fr|ar)$/.test(url.get('l')||''))lang=url.get('l');sheet()}
