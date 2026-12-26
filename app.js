@@ -55,13 +55,13 @@ den:['Notifications are blocked for Blue House. Allow them in your phone setting
   /* the notifications, asked once with a real button */
   var Q={h:['Turn on the notifications','Activez les notifications','فعّل الإشعارات'],p:['Your phone helps you keep going.','Votre téléphone vous aide à continuer.','هاتفك يساعدك على الاستمرار.'],
     l:[['📚 What to study today','⏰ A reminder if you forget','✍️ Your teacher’s answers','🎥 The live sessions'],['📚 Quoi étudier aujourd’hui','⏰ Un rappel si vous oubliez','✍️ Les réponses de votre professeur','🎥 Les séances en direct'],['📚 ماذا تدرس اليوم','⏰ تذكير إذا نسيت','✍️ أجوبة أستاذك','🎥 الحصص المباشرة']],
-    go:['Turn on','Activer','تفعيل'],ok:['✅ Notifications are on.','✅ Les notifications sont activées.','✅ تم تفعيل الإشعارات.']};
+    hi:['It works! We will call you here for your lessons.','Ça marche ! C’est ici que nous vous appellerons pour vos leçons.','تعمل! هنا سنناديك إلى دروسك.'],go:['Turn on','Activer','تفعيل'],ok:['✅ Notifications are on.','✅ Les notifications sont activées.','✅ تم تفعيل الإشعارات.']};
   function nsheet(msg,after){var k=lang==='fr'?1:lang==='ar'?2:0;sheet();var o=document.getElementById('bhInst'),bx=o.querySelector('.bx');o.dataset.k='news';bx.dir=k===2?'rtl':'ltr';
     bx.innerHTML='<button class="cx" aria-label="✕">✕</button><div class="hd"><img src="icon-192.png" alt=""><div><h1>'+Q.h[k]+'</h1><p>'+Q.p[k]+'</p></div></div>'+(msg?'<p class="tip">'+msg+'</p>':'<div style="font-size:18px;line-height:2.1;margin:0 4px 12px">'+Q.l[k].join('<br>')+'</div>')+'<button class="go">🔔 '+Q.go[k]+'</button><button class="no">'+K.no[k]+'</button>';
     bx.onclick=function(ev){var b=ev.target.closest('button');if(!b||b.className!=='go'||o.dataset.k!=='news')return;ev.stopPropagation();b.disabled=true;b.textContent=K.w[k];
-      turnOn({news:1}).then(function(x){if(!x||!x.ok)throw Error();bx.innerHTML='<p class="tip" style="margin-top:8px">'+Q.ok[k]+'</p><button class="no">OK</button>';if(after)after(x.id);else setTimeout(function(){if(o.dataset.k==='news')o.remove()},1800)}).catch(function(e){nsheet(e.message==='DENIED'?K.den[k]:K.bad[k],after)})}}
-  function offer(){ /* only in the installed app, only for a signed-in student, and never twice in the same week */
-    if(!alone||!can||!kept().token||Notification.permission!=='default'||document.getElementById('bhInst'))return;
+      turnOn({news:1}).then(function(x){if(!x||!x.ok)throw Error();navigator.serviceWorker.ready.then(function(r){return r.showNotification('🔔 Blue House Adults',{body:Q.hi[k],icon:'icon-192.png',badge:'badge.png',tag:'bh-hello',dir:k===2?'rtl':'ltr'})}).catch(function(){});bx.innerHTML='<p class="tip" style="margin-top:8px">'+Q.ok[k]+'</p><button class="no">OK</button>';if(after)after(x.id);else setTimeout(function(){if(o.dataset.k==='news')o.remove()},1800)}).catch(function(e){nsheet(e.message==='DENIED'?K.den[k]:K.bad[k],after)})}}
+  function offer(){ /* only in the installed app, and never twice in the same week */
+    if(!alone||!can||Notification.permission!=='default'||document.getElementById('bhInst'))return;
     if(Number(mem('bhAsked'))>Date.now()-6048e5)return;mem('bhAsked',String(Date.now()));nsheet()}
 
   /* a message from the teacher, opened from its notification */
