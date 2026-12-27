@@ -79,6 +79,7 @@ den:['Notifications are blocked for Blue House. Allow them in your phone setting
     if(d.action==='APP'){say({source:'BH_ACADEMY_APP',action:'APP_OK',alone:alone,keep:kept(),klass:klass(),push:true,bell:bell()});setTimeout(offer,4000)}
     if(d.action==='CLASS'){pick=null;csheet()}
     if(d.action==='INSTALL')sheet();
+    if(d.action==='BELL'&&/^(hour|few)$/.test(d.pace||'')){if(bell()==='on')turnOn({news:1,pace:d.pace}).catch(function(){tellBell('bad')});return}
     if(d.action==='BELL'){var b=bell();if(d.test&&b==='on')test();else if(b==='install')sheet();else if(b==='off')nsheet();else tellBell()}
     if(d.action==='PHONE'){var id=mem('bhPhone'),k=lang==='fr'?1:lang==='ar'?2:0;if(can&&id&&Notification.permission==='granted')say({source:'BH_ACADEMY_APP',action:'PHONE_OK',id:id});else if(!can||(ios&&!alone)){sheet()}else nsheet('',function(i){say({source:'BH_ACADEMY_APP',action:'PHONE_OK',id:i})})}
     if(d.action==='KEEP'&&d.keep&&typeof d.keep==='object'){var was=kept();mem('bhAcademyKeep',JSON.stringify({token:String(d.keep.token||'').slice(0,300),lang:String(d.keep.lang||'').slice(0,2),look:String(d.keep.look||'').slice(0,12),reg:d.keep.reg||was.reg?1:0}));if(/^(en|fr|ar)$/.test(d.keep.lang||''))lang=d.keep.lang;tell();if(!was.token&&d.keep.token)setTimeout(offer,2500)}});
