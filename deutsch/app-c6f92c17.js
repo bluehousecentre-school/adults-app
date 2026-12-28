@@ -741,6 +741,8 @@ B.insertAdjacentHTML('beforeend',OWNHTML);
 (()=>{const $=id=>document.getElementById(id),e=esc,wa=(t,p)=>'https://wa.me/'+(p||'')+'?text='+encodeURIComponent(t),tt=(en,fr,ar)=>u(fr,ar,en),BHICON=CDN+'icon-192.png';
  window.bhToast=toast;window.bhReal=()=>({});
  const rpc=async(n,...a)=>{try{return await api(n,...a)}catch(x){if(/Owner session/.test(x.message)){out(1)}throw x}};
+ /* the browser blocks its own confirm window inside the website, so the owner space has its own */
+ const bhAsk=t=>new Promise(r=>{const o=document.createElement('div');o.className='bhask';o.dir='ltr';o.innerHTML=`<div role="alertdialog" aria-modal="true"><p>${e(t)}</p><div><button type="button" data-n>No</button><button type="button" data-y>Yes</button></div></div>`;o.onclick=x=>{const y=x.target.closest('[data-y]'),n=x.target===o||x.target.closest('[data-n]');if(y||n){o.remove();r(!!y)}};B.append(o);o.querySelector('[data-y]').focus()});
 const oTok=()=>sessionStorage.getItem('bh_owner_chat_token')||'';
 let oCodes=null,oCF='free',oCN=5,oFresh=[],oCT=1,oCM=0,oCL='';let oTab='students',oData=null,oQ='',oF='all',oS='seen',oOpen='',oAdd=false,oNew=null;
 const box=$('bh-owner-chat-box');box.classList.add('dash');
@@ -765,7 +767,7 @@ async function ownerLoad(){try{oData=await rpc('ownerStudents',oTok());ownerPain
 const cFree=()=>(oCodes||[]).filter(c=>!c.studentId&&!c.given),CF={free:['Free',c=>!c.studentId&&!c.given],given:['Given, not used yet',c=>!c.studentId&&c.given],used:['Used',c=>!!c.studentId]},accs=c=>'Trimester '+c.trimester+' · '+(c.months?c.months+' months':'no end date');
 const codeMsg=c=>`Bienvenue à Blue House Deutsch ! 👋\n\nVotre code personnel : ${c}\n\n1. Ouvrez ${ADR}\n2. Écrivez votre numéro WhatsApp, ce code et votre nom complet.\n\nDès la première connexion, ce code est lié à votre numéro. Personne d’autre ne peut l’utiliser.`;
 function codesHTML(){if(!oCodes)return '<div class="o-wait"><i></i>Loading your codes…</div>';const n=k=>oCodes.filter(CF[k][1]).length,l=oCodes.filter(CF[oCF][1]),fr=oFresh.map(f=>oCodes.find(c=>c.id===f)).filter(Boolean),opt=(v,a)=>a.map(o=>`<option value="${o[0]}" ${String(v)===String(o[0])?'selected':''}>${o[1]}</option>`).join('');
- return `<div class="cardx o-gen"><h4>Make new codes</h4><p class="o-hint">Give one code to each student. The first WhatsApp number that uses it owns it: no other number can enter with it.</p><div class="o-num"><button type="button" data-o="cless" aria-label="Less">−</button><b id="bhoCN">${oCN}</b><button type="button" data-o="cmore" aria-label="More">＋</button><span>${[1,5,10,20,50].map(q=>`<button type="button" data-cn="${q}" class="${oCN===q?'on':''}">${q}</button>`).join('')}</span></div>
+ return `<div class="cardx o-gen"><h4>Make new codes</h4><p class="o-hint">Give one code to each student. The first WhatsApp number that uses it owns it: no other number can enter with it.</p><div class="o-num"><button type="button" data-o="cless" aria-label="Less">−</button><b id="bhoCN">${oCN}</b><button type="button" data-o="cmore" aria-label="More">＋</button><span>${[1,10,20,50,100].map(q=>`<button type="button" data-cn="${q}" class="${oCN===q?'on':''}">${q}</button>`).join('')}</span></div>
  <div class="g2"><label>Starts at<select id="bhoCT">${opt(oCT,[[1,'Trimester 1 (Kapitel 1)'],[2,'Trimester 2 (Kapitel 7)']])}</select></label><label>Access, from the first use<select id="bhoCM">${opt(oCM,[[0,'No end date'],[1,'1 month'],[3,'3 months'],[6,'6 months'],[12,'12 months']])}</select></label></div><label>Group or note (optional)<input id="bhoCL" maxlength="60" placeholder="Evening group" value="${e(oCL)}"></label><button type="button" class="pri wide" data-o="cmake">🔑 Make ${oCN} ${oCN===1?'code':'codes'}</button></div>
  ${fr.length?`<div class="cardx o-done"><button type="button" class="x" data-o="cseen" aria-label="Close">✕</button><h4>✓ ${fr.length} new ${fr.length===1?'code':'codes'}</h4><div class="o-fresh">${fr.map(c=>`<b>${e(c.code)}</b>`).join('')}</div><button type="button" class="pri wide" data-o="ccopy">📋 Copy ${fr.length===1?'the code':'all '+fr.length+' codes'}</button></div>`:''}
  <div class="chips">${Object.keys(CF).map(k=>`<button type="button" data-cf="${k}" class="${oCF===k?'on':''}">${CF[k][0]} <b>${n(k)}</b></button>`).join('')}</div>
@@ -874,7 +876,7 @@ async function ownerClick(ev){const T=s=>ev.target.closest(s);let t;
  if(oTab==='push'&&await pushClick(T))return;
  if(oTab==='visits'){if(t=T('[data-vp]')){const x=oV.places.taken+Number(t.dataset.vp);if(x>=0&&x<=oV.places.total)visPlaces(x);return}if(t=T('[data-vd]')){oVD=Number(t.dataset.vd);visPaint();visLoad();return}if(t=T('[data-vo]')){oVO=oVO===t.dataset.vo?'':t.dataset.vo;visPaint();return}}
  const b=T('[data-o]');if(!b)return;const o=b.dataset.o,id=b.dataset.id,give=(ids,g=true)=>{ids.forEach(i=>{const c=oCodes.find(x=>x.id===i);if(c)c.given=g});rpc('ownerCodes',oTok(),'given',{ids,given:g}).catch(x=>window.bhToast?.('⚠️ '+x.message))},s=oData?.students.find(x=>x.id===id);
- if(o==='cless'||o==='cmore'){oCN=Math.max(1,Math.min(50,oCN+(o==='cmore'?1:-1)));ownerPaint();return}if(o==='cseen'){oFresh=[];ownerPaint();return}
+ if(o==='cless'||o==='cmore'){oCN=Math.max(1,Math.min(100,oCN+(o==='cmore'?1:-1)));ownerPaint();return}if(o==='cseen'){oFresh=[];ownerPaint();return}
  if(o==='ccopy'){await copy(oFresh.map(f=>oCodes.find(c=>c.id===f)?.code).filter(Boolean).join('\n'),b);return}
  if(o==='cgive'){copy(b.dataset.v,b);give([id]);setTimeout(ownerPaint,900);return}if(o==='cwa'){give([id]);setTimeout(ownerPaint,900);return}if(o==='cback'){give([id],false);ownerPaint();return}
  if(o==='cstud'){oOpen=id;oTab='students';oF='all';oQ=s?.name||'';ownerPaint();return}
@@ -885,12 +887,12 @@ async function ownerClick(ev){const T=s=>ev.target.closest(s);let t;
   if(o==='reload'){b.classList.add('spin');await ownerLoad();$('bh-owner-refresh').click();b.classList.remove('spin');return}
   if(o==='create'){const r=await rpc('ownerStudent',oTok(),'create',{name:$('bhoN').value,phone:$('bhoP').value,trimester:Number($('bhoT').value),months:Number($('bhoM').value)});oNew=r;oAdd=false;oF='all';oS='new';await ownerLoad();return}
   if(o==='cmake'){const r=await rpc('ownerCodes',oTok(),'make',{count:oCN,trimester:oCT,months:oCM,note:oCL});oFresh=r.made.map(x=>x.id);oCF='free';await ownerLoad();$('bhoBody').querySelector('.o-done')?.scrollIntoView({block:'center',behavior:'smooth'});return}
-  if(o==='cdel'){if(!confirm('Cancel this code? Nobody will be able to use it.'))return;await rpc('ownerCodes',oTok(),'cancel',{id})}
-  if(o==='signout'){if(!confirm('Sign '+s.name+' out on every phone and computer? The code stays the same.'))return;await rpc('ownerStudent',oTok(),'signout',{id})}
-  if(o==='code'){if(!confirm('New code for '+s.name+'? The old one stops working and the student signs in again.'))return;oNew=await rpc('ownerStudent',oTok(),'code',{id});await ownerLoad();$('bhoCode').scrollIntoView({block:'center'});return}
-  if(o==='pass'){if(!confirm(s.name+' passed the Trimester '+s.trimester+' test? This gives the certificate and opens the next trimester.'))return;await rpc('ownerStudent',oTok(),'pass',{id})}
-  if(o==='t2'){if(!confirm('Open Trimester 2 for '+s.name+' without a test?'))return;await rpc('ownerStudent',oTok(),'trimester',{id,trimester:2})}
-  if(o==='disable'){if(!confirm('Close the account of '+s.name+'? The progress is kept.'))return;await rpc('ownerStudent',oTok(),'disable',{id})}
+  if(o==='cdel'){if(!await bhAsk('Cancel this code? Nobody will be able to use it.'))return;await rpc('ownerCodes',oTok(),'cancel',{id})}
+  if(o==='signout'){if(!await bhAsk('Sign '+s.name+' out on every phone and computer? The code stays the same.'))return;await rpc('ownerStudent',oTok(),'signout',{id})}
+  if(o==='code'){if(!await bhAsk('New code for '+s.name+'? The old one stops working and the student signs in again.'))return;oNew=await rpc('ownerStudent',oTok(),'code',{id});await ownerLoad();$('bhoCode').scrollIntoView({block:'center'});return}
+  if(o==='pass'){if(!await bhAsk(s.name+' passed the Trimester '+s.trimester+' test? This gives the certificate and opens the next trimester.'))return;await rpc('ownerStudent',oTok(),'pass',{id})}
+  if(o==='t2'){if(!await bhAsk('Open Trimester 2 for '+s.name+' without a test?'))return;await rpc('ownerStudent',oTok(),'trimester',{id,trimester:2})}
+  if(o==='disable'){if(!await bhAsk('Close the account of '+s.name+'? The progress is kept.'))return;await rpc('ownerStudent',oTok(),'disable',{id})}
   if(o==='enable')await rpc('ownerStudent',oTok(),'enable',{id});
   if(o==='audio'){const r=await rpc('ownerAudio',oTok(),id),a=document.createElement('audio');a.controls=true;a.src=r.audio;b.replaceWith(a);a.play().catch(()=>{});return}
   if(o==='reply'){const v=box.querySelector('[data-r="'+id+'"]').value.trim();if(!v){window.bhToast?.('Write your feedback first.');return}await rpc('ownerReply',oTok(),id,v)}
